@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CommissionPro</title>
+<meta name="claude:search" content="CommissionPro is a demo insurance agent commission system. Manage agents, calculate commissions, process payouts and view reports on an amber dashboard.">
+<style>
+:root{--bg:#fffbf0;--card:#fff;--ink:#3b2a12;--a:#d97706;--s:#fef3c7;--l:#eedfb0}
+[data-theme=dark]{--bg:#1d170d;--card:#2a2113;--ink:#fbefd0;--s:#44340f;--l:#5a4718}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+nav{width:200px;background:var(--s);padding:14px;flex:none}nav b{display:block;font-size:19px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--l);border-radius:6px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;background:var(--a);color:#fff;border:0}nav button{display:block;width:100%;text-align:left;background:none;color:var(--ink);margin:2px 0}nav button.on{background:var(--a);color:#fff}
+main{flex:1;min-width:0;padding:18px}header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}h1{margin:0 0 12px}
+.g{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.c{background:var(--card);border:1px solid var(--l);border-radius:8px;padding:12px;flex:1;min-width:150px}.c strong{display:block;font-size:24px;color:var(--a)}
+.w{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card)}td,th{padding:8px;border-bottom:1px solid var(--l);text-align:left;white-space:nowrap}
+.bar{height:14px;background:var(--a);border-radius:3px;margin:3px 0 9px}textarea{width:100%;height:150px}
+#login{position:fixed;inset:0;background:var(--s);display:grid;place-items:center;z-index:2}#login .c{flex:none;width:290px;display:grid;gap:8px}#login[hidden]{display:none}
+@media(max-width:700px){body{display:block}nav{width:auto;display:flex;overflow-x:auto}nav button{width:auto;white-space:nowrap}}
+</style></head><body>
+<div id="login"><div class="c"><h2>CommissionPro</h2><input id="u" placeholder="Username" value="admin"><input id="p" type="password" placeholder="Password" value="admin123"><select id="r"><option>Admin</option><option>Manager</option><option>Agent</option></select><button onclick="auth(0)">Log in</button><button onclick="auth(1)">Register</button><small id="msg">Demo login: admin / admin123</small></div></div>
+<nav id="nav"></nav><main><header><span id="who"></span><span><button onclick="theme()">Dark mode</button> <button onclick="location.reload()">Log out</button></span></header><div id="view"></div></main>
+<script>
+const $=i=>document.getElementById(i),R=n=>'₹'+Math.round(n).toLocaleString('en-IN'),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let D={rate:{Platinum:30,Gold:25,Silver:20,Bronze:15,Starter:10},users:{admin:'admin123'},mail:[],
+agents:[['Priya Raman','Platinum'],['Arun Kumar','Gold'],['Meena Iyer','Silver'],['Karthik S','Bronze'],['Divya N','Starter']].map((a,i)=>({id:i+1,name:a[0],tier:a[1]})),
+com:[[1,420000,'Paid'],[2,310000,'Pending'],[3,260000,'Processing'],[4,150000,'On Hold'],[5,90000,'Failed'],[1,380000,'Pending'],[2,200000,'Paid']].map((c,i)=>({id:i+1,a:c[0],prem:c[1],type:'First Year',amt:c[1]*[30,25,20,15,10][c[0]-1]/100,status:c[2],date:'2026-'+String(6+i).padStart(2,'0')+'-10'}))};
+try{D=JSON.parse(localStorage.cp)||D}catch(e){}
+const save=()=>{try{localStorage.cp=JSON.stringify(D)}catch(e){}};
+let role='Admin',page='Dashboard',edit=0;
+const name=i=>(D.agents.find(a=>a.id==i)||{name:'Removed agent'}).name,sum=(l,k='amt')=>l.reduce((t,x)=>t+x[k],0),of=i=>D.com.filter(c=>c.a==i);
+const table=(h,rows)=>`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const cards=l=>`<div class="g">${l.map(x=>`<div class="c">${x[0]}<strong>${x[1]}</strong></div>`).join('')}</div>`;
+const bars=l=>{const m=Math.max(1,...l.map(x=>x[1]));return l.map(x=>`<div>${esc(x[0])}: ${R(x[1])}<div class="bar" style="width:${x[1]/m*100}%"></div></div>`).join('')};
+const rank=()=>D.agents.map(a=>({...a,prem:sum(of(a.id),'prem'),amt:sum(of(a.id))})).sort((a,b)=>b.prem-a.prem);
+const opts=(l,s)=>l.map(o=>`<option ${o==s?'selected':''}>${o}</option>`).join('');
+const sel=()=>`<select id="ag">${D.agents.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>`;
+const V={
+Dashboard:()=>cards([['Agents',D.agents.length],['Total paid',R(sum(D.com.filter(c=>c.status=='Paid')))],['Pending',R(sum(D.com.filter(c=>c.status=='Pending')))],['Total commission',R(sum(D.com))]])+'<h3>Monthly trend</h3>'+bars([...new Set(D.com.map(c=>c.date.slice(0,7)))].sort().map(m=>[m,sum(D.com.filter(c=>c.date.startsWith(m)))]))+'<h3>Top agents by premium</h3>'+table(['Rank','Agent','Premium'],rank().slice(0,3).map((a,i)=>[i+1,esc(a.name),R(a.prem)]))+`<p>Forecast next month (average): <b>${R(sum(D.com)/Math.max(1,new Set(D.com.map(c=>c.date.slice(0,7))).size))}</b></p>`,
+Agents:()=>`<div class="g"><input id="n" placeholder="Agent name" value="${edit?esc(name(edit)):''}"><select id="t">${opts(Object.keys(D.rate),(D.agents.find(a=>a.id==edit)||{}).tier)}</select><button onclick="addAgent()">${edit?'Save':'Add'} agent</button></div>`+table(['Name','Tier','Premium','Actions'],rank().map(a=>[esc(a.name),a.tier,R(a.prem),`<button onclick="edit=${a.id};show()">Edit</button> <button onclick="del(this,${a.id})">Delete</button>`])),
+Structure:()=>table(['Tier','Rate %'],Object.entries(D.rate).map(([t,v])=>[t,`<input type="number" min="0" max="100" value="${v}" onchange="D.rate['${t}']=+this.value;save()">`]))+'<p>Renewal pays one quarter of the tier rate. Bonus adds 5% when premium is ₹5,00,000 or more.</p>',
+Calculation:()=>`<div class="g">${sel()}<input id="pr" type="number" placeholder="Premium ₹"><select id="ty">${opts(['First Year','Renewal'])}</select><button onclick="calc()">Calculate and record</button></div><h3 id="out"></h3>`,
+Payouts:()=>`<button onclick="bulk()">Pay all pending</button>`+table(['ID','Agent','Amount','Status'],D.com.map(c=>[c.id,esc(name(c.a)),R(c.amt),`<select onchange="setSt(${c.id},this.value)">${opts(['Paid','Pending','Processing','Failed','On Hold'],c.status)}</select>`]))+'<h3>Simulated emails</h3>'+D.mail.slice(-5).map(m=>`<p>${esc(m)}</p>`).join(''),
+Performance:()=>table(['Rank','Agent','Tier','Sales','Commission','Upgrade'],rank().map((a,i)=>[i+1,esc(a.name),a.tier,of(a.id).length,R(a.amt),a.prem>=500000&&a.tier!='Platinum'?'Eligible for upgrade':'—']))+'<h3>Commission by agent</h3>'+bars(rank().map(a=>[a.name,a.amt])),
+History:()=>`<div class="g">${sel()}<button onclick="hist()">Show history</button></div><div id="out"></div>`,
+Reports:()=>`<div class="g">${['Commission','Payout','Performance'].map(t=>`<button onclick="report('${t}')">${t} CSV</button>`).join('')}</div><div id="out"></div>`};
+function show(){$('nav').innerHTML='<b>CommissionPro</b>'+Object.keys(V).filter(k=>role=='Admin'||role=='Manager'&&k!='Structure'||['Dashboard','Performance','History'].includes(k)).map(k=>`<button class="${k==page?'on':''}" onclick="page='${k}';edit=0;show()">${k}</button>`).join('');$('view').innerHTML=`<h1>${page}</h1>`+V[page]()}
+function auth(reg){const u=$('u').value.trim(),p=$('p').value;if(!u||!p)return $('msg').textContent='Enter username and password';if(reg){if(Object.hasOwn(D.users,u))return $('msg').textContent='Username taken';D.users[u]=p;save()}else if(!Object.hasOwn(D.users,u)||D.users[u]!==p)return $('msg').textContent='Wrong username or password';role=$('r').value;$('who').textContent=u+' ('+role+')';$('login').hidden=true;show()}
+function addAgent(){const n=$('n').value.trim();if(!n)return;const a=D.agents.find(x=>x.id==edit);if(a){a.name=n;a.tier=$('t').value}else D.agents.push({id:Date.now(),name:n,tier:$('t').value});edit=0;save();show()}
+function del(b,i){if(b.textContent!='Confirm delete')return b.textContent='Confirm delete';D.agents=D.agents.filter(a=>a.id!=i);save();show()}
+function calc(){const a=D.agents.find(x=>x.id==$('ag').value),p=+$('pr').value;if(!a||!(p>0))return $('out').textContent='Enter a premium above zero';const ty=$('ty').value,amt=p*D.rate[a.tier]/100*(ty=='Renewal'?.25:1)+(p>=500000?p*.05:0);D.com.push({id:D.com.length+1,a:a.id,prem:p,type:ty,amt,status:'Pending',date:new Date().toISOString().slice(0,10)});save();$('out').textContent='Commission recorded: '+R(amt)}
+function setSt(i,s){const c=D.com.find(x=>x.id==i);c.status=s;D.mail.push(`To ${name(c.a)}: payout #${i} is now ${s}`);save();show()}
+function bulk(){D.com.filter(c=>c.status=='Pending').forEach(c=>{c.status='Paid';D.mail.push(`To ${name(c.a)}: ${R(c.amt)} paid`)});save();show()}
+function hist(){$('out').innerHTML=table(['Date','Type','Premium','Commission','Status'],of($('ag').value).map(c=>[c.date,c.type,R(c.prem),R(c.amt),c.status]))}
+function report(t){const rows=t=='Performance'?[['Agent','Tier','Premium','Commission'],...rank().map(a=>[a.name,a.tier,a.prem,a.amt])]:[['ID','Agent','Type','Amount','Status'],...D.com.filter(c=>t=='Commission'||c.status=='Paid').map(c=>[c.id,name(c.a),c.type,c.amt,c.status])];const s=rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n');$('out').innerHTML=`<textarea readonly>${esc(s)}</textarea><a download="${t}.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(s)}">Download ${t}.csv</a> (or copy the text above)`}
+function theme(){const h=document.documentElement;h.dataset.theme=h.dataset.theme=='dark'?'':'dark'}
+</script></body></html>
